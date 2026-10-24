@@ -1,0 +1,61 @@
+# SSL/TLS - CERT-Tool
+
+A Windows GUI tool to create a certificate signing request (CSR) with Subject Alternative Names (SAN), install the signed certificate, and export it as a PFX file. It runs as a PowerShell script or as a compiled EXE.
+
+![SSL/TLS - CERT-Tool main window](screenshot.png)
+
+## Features
+
+- **Subject:** Common Name, Organisation, Organisational Unit, Locality, State, Country and E-Mail. Empty fields are left out of the subject.
+- **Subject Alternative Names:** DNS names and IPv4/IPv6 addresses. The type is auto-detected or can be set manually. Entries are validated, and comma or space separated input is accepted.
+- **Common Name as SAN:** The CN is added as a SAN by default, which modern browsers expect.
+- **Key options:** RSA (2048/3072/4096) or ECC (ECDSA P-256/P-384/P-521), hash algorithm (SHA-256/384/512), exportable key, and Local Computer or Current User key store.
+- **EKUs:** Server Authentication and/or Client Authentication.
+- **Preview INF:** Shows the `certreq` configuration before anything is generated.
+- **Generate CSR:** Creates the key pair and CSR with `certreq.exe`. Copy it to the clipboard or save it as a `.req` file.
+- **Install signed certificate:** Accepts the CA's response with `certreq -accept` and shows the installed certificate.
+- **Export PFX:** Exports the certificate with its private key and CA chain, protected by a password.
+
+## Requirements
+
+- Windows 10 or 11
+- Windows PowerShell 5.1 (only if you run the `.ps1` script)
+- Administrator rights are needed for the **Local Computer** key store. Without them, the tool offers to restart elevated or continues with the **Current User** store.
+
+## Usage
+
+1. Enter the subject and add SANs. The Common Name is required.
+2. Choose the key options and click **Generate CSR**.
+3. Copy or save the CSR and submit it to your CA.
+4. When the CA returns the signed certificate, click **Install signed cert...** and select the file. The certificate must be installed on the same machine and in the same store where the CSR was generated.
+5. Click **Export PFX...** and set a password. The private key must be exportable (the **Exportable key** option).
+
+## Running
+
+Run the script directly:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\SSL-TLS-CERT-Tool.ps1
+```
+
+Or start the compiled `SSL-TLS-CERT-Tool.exe`.
+
+## Building the EXE
+
+`Build-Exe.ps1` compiles the script with [PS2EXE](https://github.com/MScholtes/PS2EXE). The version is read from `$AppVersion` in the script, and the icon comes from `logo.ico`.
+
+```powershell
+.\Build-Exe.ps1
+```
+
+The script installs the `ps2exe` module for the current user if it is missing.
+
+## Notes
+
+- Double quotes are not allowed in subject fields. Other special characters in X.500 values are quoted automatically.
+- The CSR and the private key are created by `certreq.exe`. Temporary request files are written to `%TEMP%` and removed afterwards.
+- The tool does not send any data over the network.
+
+## License
+
+No license is specified yet.
