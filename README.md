@@ -2,6 +2,8 @@
 
 A Windows GUI tool to create a certificate signing request (CSR) with Subject Alternative Names (SAN), install the signed certificate, and export it as a PFX file. It runs as a PowerShell script or as a compiled EXE.
 
+The app uses a dark interface. Open **About** in the app to view its version and author.
+
 ![SSL/TLS - CERT-Tool main window](screenshot.png)
 
 ## Features
@@ -38,7 +40,7 @@ Run the script directly:
 powershell -ExecutionPolicy Bypass -File .\SSL-TLS-CERT-Tool.ps1
 ```
 
-Or start the compiled `SSL-TLS-CERT-Tool.exe`.
+For the compiled app, download the latest EXE from the [GitHub Releases](https://github.com/markusjupe/SAN-Cert-Tool/releases/latest) page.
 
 ## Building the EXE
 

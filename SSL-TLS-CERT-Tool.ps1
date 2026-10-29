@@ -19,7 +19,7 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $AppName    = 'SSL/TLS - CERT-Tool'
-$AppVersion = '1.0'
+$AppVersion = '1.1'
 $AppTitle   = $AppName
 
 # Generic logo, drawn at startup (see New-AppLogo)
@@ -134,25 +134,25 @@ function Show-Message([string]$Text, [string]$Icon = 'Information', [string]$But
 function Set-Status([string]$Text) { $statusLabel.Text = $Text }
 
 ############
-# Blue theme
+# Dark theme
 ############
 Add-Type -Namespace Win32 -Name Theme -MemberDefinition @'
 [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 '@
 
 $Theme = @{
-    Back           = [System.Drawing.Color]::FromArgb(234, 242, 251)
-    Header         = [System.Drawing.Color]::White
-    Input          = [System.Drawing.Color]::White
-    Accent         = [System.Drawing.Color]::FromArgb(31, 111, 197)
-    Button         = [System.Drawing.Color]::FromArgb(31, 111, 197)
-    ButtonHover    = [System.Drawing.Color]::FromArgb(58, 134, 216)
-    ButtonDown     = [System.Drawing.Color]::FromArgb(24, 90, 159)
-    ButtonDisabled = [System.Drawing.Color]::FromArgb(176, 200, 228)
-    ButtonText     = [System.Drawing.Color]::White
-    Border         = [System.Drawing.Color]::FromArgb(169, 196, 228)
-    Text           = [System.Drawing.Color]::FromArgb(27, 43, 65)
-    SubText        = [System.Drawing.Color]::FromArgb(90, 110, 135)
+    Back           = [System.Drawing.Color]::FromArgb(24, 29, 38)
+    Header         = [System.Drawing.Color]::FromArgb(31, 38, 49)
+    Input          = [System.Drawing.Color]::FromArgb(17, 22, 30)
+    Accent         = [System.Drawing.Color]::FromArgb(89, 160, 255)
+    Button         = [System.Drawing.Color]::FromArgb(43, 105, 190)
+    ButtonHover    = [System.Drawing.Color]::FromArgb(58, 126, 216)
+    ButtonDown     = [System.Drawing.Color]::FromArgb(35, 83, 150)
+    ButtonDisabled = [System.Drawing.Color]::FromArgb(62, 72, 87)
+    ButtonText     = [System.Drawing.Color]::FromArgb(245, 248, 252)
+    Border         = [System.Drawing.Color]::FromArgb(66, 78, 96)
+    Text           = [System.Drawing.Color]::FromArgb(229, 235, 243)
+    SubText        = [System.Drawing.Color]::FromArgb(164, 176, 193)
 }
 
 function Set-ButtonColor($Button) {
@@ -211,7 +211,7 @@ $form = New-Control Form @{
 # The compiled EXE carries the app icon
 if ($IsCompiled) { $form.Icon = [System.Drawing.Icon]::ExtractAssociatedIcon($ProcessPath) }
 
-# Header with title and logo
+# Header with title, About button and logo
 # Full form width up front, so the right-anchored logo keeps its position once the panel is docked
 $pnlHeader = New-Control Panel @{ Size = sz 900 70; Dock = 'Top' }
 $lblTitle = New-Control Label @{
@@ -228,7 +228,8 @@ $picLogo = New-Control PictureBox @{
     Image    = New-AppLogo
     SizeMode = 'Zoom'; Location = pt 780 7; Size = sz 110 56; Anchor = 'Top,Right'
 }
-$pnlHeader.Controls.AddRange(@($lblTitle, $lblSubtitle, $picLogo))
+$btnAbout = New-Control Button @{ Text = 'About'; Location = pt 700 20; Size = sz 65 26; Anchor = 'Top,Right' }
+$pnlHeader.Controls.AddRange(@($lblTitle, $lblSubtitle, $btnAbout, $picLogo))
 $pnlAccent = New-Control Panel @{ Dock = 'Top'; Height = 3 }
 
 # Subject
@@ -347,6 +348,30 @@ $lblSubtitle.ForeColor = $Theme.SubText
 #########
 $script:Csr = $null
 $script:LastThumbprint = $null
+
+function Show-About {
+    $dlg = New-Control Form @{
+        Text = "About $AppName"; ClientSize = sz 360 190; FormBorderStyle = 'FixedDialog'
+        StartPosition = 'CenterParent'; MaximizeBox = $false; MinimizeBox = $false; Font = $form.Font
+    }
+    $title = New-Control Label @{
+        Text = $AppName; Location = pt 22 22; AutoSize = $true
+        Font = New-Object System.Drawing.Font('Segoe UI Semibold', 14)
+    }
+    $details = New-Control Label @{
+        Text = "Version $AppVersion`r`nAuthor: MJ`r`nCreate SAN certificate signing requests, install certificates, and export PFX files."
+        Location = pt 24 61; Size = sz 315 68
+    }
+    $close = New-Control Button @{
+        Text = 'Close'; Location = pt 260 145; Size = sz 80 28; DialogResult = 'OK'
+    }
+    $dlg.Controls.AddRange(@($title, $details, $close))
+    $dlg.AcceptButton = $close
+    $dlg.Icon = $form.Icon
+    Set-Theme $dlg
+    [void]$dlg.ShowDialog($form)
+    $dlg.Dispose()
+}
 
 function Get-StoreLocation {
     if ($cbStore.SelectedIndex -eq 0) { 'LocalMachine' } else { 'CurrentUser' }
@@ -614,6 +639,7 @@ $lstSan.Add_KeyDown({ if ($_.KeyCode -eq 'Delete') { @($lstSan.SelectedItems) | 
 $btnSanClear.Add_Click({ $lstSan.Items.Clear() })
 
 $btnGenerate.Add_Click({ Invoke-GenerateCsr })
+$btnAbout.Add_Click({ Show-About })
 $btnPreview.Add_Click({
     $result = New-InfContent
     if ($result.Errors) { Show-Message ($result.Errors -join "`n") 'Warning' | Out-Null; return }
