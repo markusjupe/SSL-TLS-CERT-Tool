@@ -12,8 +12,11 @@ if (-not (Get-Module -ListAvailable ps2exe)) {
 }
 Import-Module ps2exe
 
-$version = [regex]::Match((Get-Content $source -Raw), "\`$AppVersion\s*=\s*'([\d.]+)'").Groups[1].Value
+$script = Get-Content $source -Raw
+$version = [regex]::Match($script, "\`$AppVersion\s*=\s*'([\d.]+)'").Groups[1].Value
 if (-not $version) { throw "`$AppVersion not found in $source" }
+$author = [regex]::Match($script, "\`$AppAuthor\s*=\s*'([^']+)'").Groups[1].Value
+if (-not $author) { throw "`$AppAuthor not found in $source" }
 
 $params = @{
     inputFile   = $source
@@ -23,6 +26,7 @@ $params = @{
     DPIAware    = $true
     title       = 'SSL/TLS - CERT-Tool'
     description = 'SSL/TLS - CERT-Tool'
+    company     = $author
     product     = 'SSL/TLS - CERT-Tool'
     version     = $version
     iconFile    = Join-Path $PSScriptRoot 'logo.ico'

@@ -19,7 +19,8 @@ Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $AppName    = 'SSL/TLS - CERT-Tool'
-$AppVersion = '1.1'
+$AppVersion = '1.0'
+$AppAuthor  = 'Markus Jupe'
 $AppTitle   = $AppName
 
 # Generic logo, drawn at startup (see New-AppLogo)
@@ -30,7 +31,7 @@ function New-AppLogo {
     $g = [System.Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.Clear([System.Drawing.Color]::Transparent)
-    $blue  = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(0, 92, 170))
+    $blue  = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::FromArgb(36, 56, 127))
     $white = New-Object System.Drawing.SolidBrush ([System.Drawing.Color]::White)
     $pen   = New-Object System.Drawing.Pen ([System.Drawing.Color]::White), 22
     $g.FillRectangle($blue, 0, 0, 256, 256)
@@ -133,26 +134,26 @@ function Show-Message([string]$Text, [string]$Icon = 'Information', [string]$But
 
 function Set-Status([string]$Text) { $statusLabel.Text = $Text }
 
-############
-# Dark theme
-############
+###############
+# Corporate theme
+###############
 Add-Type -Namespace Win32 -Name Theme -MemberDefinition @'
 [DllImport("dwmapi.dll")] public static extern int DwmSetWindowAttribute(IntPtr hwnd, int attr, ref int value, int size);
 '@
 
 $Theme = @{
-    Back           = [System.Drawing.Color]::FromArgb(24, 29, 38)
-    Header         = [System.Drawing.Color]::FromArgb(31, 38, 49)
-    Input          = [System.Drawing.Color]::FromArgb(17, 22, 30)
-    Accent         = [System.Drawing.Color]::FromArgb(89, 160, 255)
-    Button         = [System.Drawing.Color]::FromArgb(43, 105, 190)
-    ButtonHover    = [System.Drawing.Color]::FromArgb(58, 126, 216)
-    ButtonDown     = [System.Drawing.Color]::FromArgb(35, 83, 150)
-    ButtonDisabled = [System.Drawing.Color]::FromArgb(62, 72, 87)
-    ButtonText     = [System.Drawing.Color]::FromArgb(245, 248, 252)
-    Border         = [System.Drawing.Color]::FromArgb(66, 78, 96)
-    Text           = [System.Drawing.Color]::FromArgb(229, 235, 243)
-    SubText        = [System.Drawing.Color]::FromArgb(164, 176, 193)
+    Back           = [System.Drawing.Color]::FromArgb(238, 238, 238)
+    Header         = [System.Drawing.Color]::White
+    Input          = [System.Drawing.Color]::FromArgb(246, 246, 246)
+    Accent         = [System.Drawing.Color]::FromArgb(36, 56, 127)
+    Button         = [System.Drawing.Color]::FromArgb(36, 56, 127)
+    ButtonHover    = [System.Drawing.Color]::FromArgb(36, 56, 127)
+    ButtonDown     = [System.Drawing.Color]::FromArgb(36, 56, 127)
+    ButtonDisabled = [System.Drawing.Color]::FromArgb(112, 111, 111)
+    ButtonText     = [System.Drawing.Color]::White
+    Border         = [System.Drawing.Color]::FromArgb(214, 214, 214)
+    Text           = [System.Drawing.Color]::FromArgb(48, 48, 48)
+    SubText        = [System.Drawing.Color]::FromArgb(87, 86, 86)
 }
 
 function Set-ButtonColor($Button) {
@@ -218,10 +219,9 @@ $lblTitle = New-Control Label @{
     Text = $AppName; Location = pt 14 4; AutoSize = $true
     Font = New-Object System.Drawing.Font('Segoe UI Semibold', 15)
 }
-# Single info field: version and short help
+# Single info field with short help
 $lblSubtitle = New-Control Label @{
-    Text     = "Version $AppVersion`n" +
-               '1. Enter Subject and SANs   2. Generate CSR and submit it to your CA   3. Install signed cert   4. Export PFX'
+    Text     = '1. Enter Subject and SANs   2. Generate CSR and submit it to your CA   3. Install signed cert   4. Export PFX'
     Location = pt 17 34; AutoSize = $true
 }
 $picLogo = New-Control PictureBox @{
@@ -359,7 +359,7 @@ function Show-About {
         Font = New-Object System.Drawing.Font('Segoe UI Semibold', 14)
     }
     $details = New-Control Label @{
-        Text = "Version $AppVersion`r`nAuthor: MJ`r`nCreate SAN certificate signing requests, install certificates, and export PFX files."
+        Text = "Version $AppVersion`r`nAuthor: $AppAuthor`r`nCreate SAN certificate signing requests, install certificates, and export PFX files."
         Location = pt 24 61; Size = sz 315 68
     }
     $close = New-Control Button @{
