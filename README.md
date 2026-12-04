@@ -60,4 +60,4 @@ The script installs the `ps2exe` module for the current user if it is missing.
 
 ## License
 
-No license is specified yet.
+Freeware. The tool is free to use. You may share the unmodified software, but not sell it or change it. See [LICENSE](LICENSE) for the full terms. The software is provided without warranty.

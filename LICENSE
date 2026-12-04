@@ -1,0 +1,26 @@
+SSL/TLS - CERT-Tool - Freeware License
+
+Copyright (c) 2026 Markus Jupe. All rights reserved.
+
+1. Permission
+   The software ("SSL/TLS - CERT-Tool", the script and the compiled EXE) may be used
+   free of charge, for personal and commercial purposes, without a time limit.
+
+2. Redistribution
+   You may share the unmodified software, including the EXE as published by the
+   author, provided this license notice is included. You may not sell it or charge
+   a fee for it.
+
+3. Modification
+   You may not modify, decompile, or distribute modified versions of the software
+   without the author's written permission.
+
+4. No warranty
+   The software is provided "as is", without warranty of any kind, express or
+   implied, including but not limited to merchantability, fitness for a particular
+   purpose, and non-infringement. The author is not liable for any damage or loss
+   arising from its use. Check generated certificate requests and exported keys
+   before use in production.
+
+5. Termination
+   This license ends automatically if you breach any of its terms.
