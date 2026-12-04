@@ -1,0 +1,2 @@
+# Compiled binaries are published as GitHub release assets, not stored in the repository
+*.exe
