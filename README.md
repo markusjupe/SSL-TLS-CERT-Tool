@@ -1,7 +1,5 @@
 # SSL/TLS - CERT-Tool
 
-[Deutsche Version](README.de.md)
-
 A Windows GUI tool to create a certificate signing request (CSR) with Subject Alternative Names (SAN), install the signed certificate, and export it as a PFX file. It runs as a PowerShell script or as a compiled EXE.
 
 The app uses a fixed light interface with Computacenter blue accents. Open **About** in the app to view its version and author.

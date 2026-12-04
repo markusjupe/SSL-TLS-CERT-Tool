@@ -57,11 +57,11 @@ function Test-IsAdmin {
 
 function Restart-Script([switch]$Elevated) {
     $programPath = $ProgramPath
-    # Mapped network drives are not visible to an elevated process, so run a local copy
+    # Mapped network drives are not visible to an elevated process. Do not copy the program to a
+    # user-writable temp folder and run that copy elevated; ask the user to start a local copy instead.
     if ($Elevated -and ($programPath.StartsWith('\\') -or ([System.IO.DriveInfo]::new([System.IO.Path]::GetPathRoot($programPath))).DriveType -eq 'Network')) {
-        $localCopy = Join-Path ([System.IO.Path]::GetTempPath()) (Split-Path $programPath -Leaf)
-        Copy-Item $programPath $localCopy -Force
-        $programPath = $localCopy
+        [System.Windows.Forms.MessageBox]::Show("Restarting elevated is not possible from a network location.`n`nCopy the program to a local folder and start it from there.", $AppTitle, 'OK', 'Warning') | Out-Null
+        return
     }
     $params = if ($IsCompiled) {
         @{ FilePath = $programPath }
@@ -431,6 +431,8 @@ function New-InfContent {
         $value = $field.Box.Text.Trim()
         if (-not $value) { continue }
         if ($value.Contains('"')) { $errors += "$($field.Label): double quotes are not allowed." }
+        # Control characters (e.g. a pasted line break) would break the INF structure
+        if ($value -match '[\x00-\x1F\x7F]') { $errors += "$($field.Label): control characters are not allowed." }
         $subject += "$($field.Key)=$(Format-RdnValue $value)"
     }
     if (-not $txtCN.Text.Trim()) { $errors += 'Common Name (CN) is required.' }
@@ -545,7 +547,15 @@ function Read-PfxPassword {
     $dlg.CancelButton = $cancel
     $dlg.Icon = $form.Icon
     Set-Theme $dlg
-    $password = if ($dlg.ShowDialog($form) -eq 'OK') { $pw1.Text } else { $null }
+    $password = $null
+    if ($dlg.ShowDialog($form) -eq 'OK') {
+        $password = New-Object System.Security.SecureString
+        foreach ($char in $pw1.Text.ToCharArray()) { $password.AppendChar($char) }
+        $password.MakeReadOnly()
+    }
+    # Do not leave the password in the text boxes
+    $pw1.Text = ''
+    $pw2.Text = ''
     $dlg.Dispose()
     return $password
 }
@@ -569,7 +579,8 @@ function Invoke-InstallCertificate {
 
         # Find the installed certificate that is now paired with the private key
         $collection = New-Object System.Security.Cryptography.X509Certificates.X509Certificate2Collection
-        try { $collection.Import($ofd.FileName) } catch { }
+        $importError = $null
+        try { $collection.Import($ofd.FileName) } catch { $importError = $_.Exception.Message }
         $installed = $collection |
             ForEach-Object { Get-Item "Cert:\$location\My\$($_.Thumbprint)" -ErrorAction SilentlyContinue } |
             Where-Object HasPrivateKey | Select-Object -First 1
@@ -581,7 +592,9 @@ function Invoke-InstallCertificate {
             Set-Status "Certificate installed in Cert:\$location\My ($($installed.Thumbprint))"
         } else {
             $txtOutput.Text = ($output -join "`r`n")
-            Set-Status 'Certificate accepted'
+            $status = 'Certificate accepted'
+            if ($importError) { $status += " (file could not be read for display: $importError)" }
+            Set-Status $status
         }
     } finally {
         $form.Cursor = 'Default'
@@ -614,14 +627,8 @@ function Invoke-ExportPfx {
     if ($sfd.ShowDialog($form) -ne 'OK') { return }
 
     try {
-        $secure = ConvertTo-SecureString $password -AsPlainText -Force
-        try {
-            # Includes the issuing CA chain when available
-            Export-PfxCertificate -Cert $cert -FilePath $sfd.FileName -Password $secure -ChainOption BuildChain -ErrorAction Stop | Out-Null
-        } catch {
-            $bytes = $cert.Export([System.Security.Cryptography.X509Certificates.X509ContentType]::Pfx, $password)
-            [System.IO.File]::WriteAllBytes($sfd.FileName, $bytes)
-        }
+        # Includes the issuing CA chain when available
+        Export-PfxCertificate -Cert $cert -FilePath $sfd.FileName -Password $password -ChainOption BuildChain -ErrorAction Stop | Out-Null
         Set-Status "PFX exported to $($sfd.FileName)"
         Show-Message "PFX exported to:`n$($sfd.FileName)" | Out-Null
     } catch {

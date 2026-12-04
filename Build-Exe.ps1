@@ -7,10 +7,12 @@
 $source = Join-Path $PSScriptRoot 'SSL-TLS-CERT-Tool.ps1'
 $target = Join-Path $PSScriptRoot 'SSL-TLS-CERT-Tool.exe'
 
-if (-not (Get-Module -ListAvailable ps2exe)) {
-    Install-Module ps2exe -Scope CurrentUser -Force
+# Pinned to the reviewed version so the build does not pick up an unknown gallery release
+$ps2exeVersion = '1.0.18'
+if (-not (Get-Module -ListAvailable ps2exe | Where-Object Version -eq $ps2exeVersion)) {
+    Install-Module ps2exe -RequiredVersion $ps2exeVersion -Scope CurrentUser -Force
 }
-Import-Module ps2exe
+Import-Module ps2exe -RequiredVersion $ps2exeVersion
 
 $script = Get-Content $source -Raw
 $version = [regex]::Match($script, "\`$AppVersion\s*=\s*'([\d.]+)'").Groups[1].Value
