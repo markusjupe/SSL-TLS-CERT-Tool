@@ -40,7 +40,7 @@ Run the script directly:
 powershell -ExecutionPolicy Bypass -File .\SSL-TLS-CERT-Tool.ps1
 ```
 
-For the compiled app, download the latest EXE from the [GitHub Releases](https://github.com/markusjupe/SAN-Cert-Tool/releases/latest) page.
+For the compiled app, download the latest EXE from the [GitHub Releases](https://github.com/markusjupe/SSL-TLS-CERT-Tool/releases/latest) page.
 
 ## Building the EXE
 
