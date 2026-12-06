@@ -11,7 +11,7 @@ The app uses a fixed light interface with Computacenter blue accents. Open **Abo
 - **Subject:** Common Name, Organisation, Organisational Unit, Locality, State, Country and E-Mail. Empty fields are left out of the subject.
 - **Subject Alternative Names:** DNS names and IPv4/IPv6 addresses. The type is auto-detected or can be set manually. Entries are validated, and comma or space separated input is accepted.
 - **Common Name as SAN:** The CN is added as a SAN by default, which modern browsers expect.
-- **Key options:** RSA (2048/3072/4096) or ECC (ECDSA P-256/P-384/P-521), hash algorithm (SHA-256/384/512), exportable key, and Local Computer or Current User key store.
+- **Key options:** RSA (3072/4096), ECC (ECDSA P-384/P-521), or post-quantum ML-DSA (44/65/87, FIPS 204). The hash algorithm (SHA-256/384/512) applies to RSA and ECC. Also exportable key and Local Computer or Current User key store. RSA 2048 and ECC P-256 are no longer offered.
 - **EKUs:** Server Authentication and/or Client Authentication.
 - **Preview INF:** Shows the `certreq` configuration before anything is generated.
 - **Generate CSR:** Creates the key pair and CSR with `certreq.exe`. Copy it to the clipboard or save it as a `.req` file.
@@ -20,7 +20,7 @@ The app uses a fixed light interface with Computacenter blue accents. Open **Abo
 
 ## Requirements
 
-- Windows 10 or 11
+- Windows 10 or 11. ML-DSA (post-quantum) keys need a Windows build whose Cryptography Next Generation (CNG) library supports ML-DSA. The option fails with a certreq error on older builds.
 - Windows PowerShell 5.1 (only if you run the `.ps1` script)
 - Administrator rights are needed for the **Local Computer** key store. Without them, the tool offers to restart elevated or continues with the **Current User** store.
 

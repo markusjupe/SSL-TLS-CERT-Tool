@@ -6,20 +6,21 @@
 .DESCRIPTION
     - Subject: CN, O, OU, L, S, C, E (empty fields are left out of the subject)
     - SAN list: DNS names and IPv4/IPv6 addresses (auto-detected, validated, comma/space separated input)
-    - Key options: key length, hash algorithm, machine or user key store, exportable key, EKUs
+    - Key options: RSA 3072/4096, ECC P-384/P-521, ML-DSA-44/65/87 (post-quantum), hash algorithm,
+      machine or user key store, exportable key, EKUs
     - Generates the CSR with certreq.exe, copy to clipboard / save to file
     - Installs the signed certificate (certreq -accept) and exports it as PFX
 
 .NOTES
     Name    : SSL/TLS - CERT-Tool
-    Version : 1.0
+    Version : 1.1
 #>
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $AppName    = 'SSL/TLS - CERT-Tool'
-$AppVersion = '1.0'
+$AppVersion = '1.1'
 $AppAuthor  = 'Markus Jupe'
 $AppTitle   = $AppName
 
@@ -269,8 +270,9 @@ $grpSan.Controls.AddRange(@($cbSanType, $txtSan, $btnSanAdd, $lstSan, $btnSanRem
 # Key options
 $grpKey = New-Control GroupBox @{ Text = 'Key'; Location = pt 10 558; Size = sz 420 148 }
 # ECC keys are used for ECDSA certificates (ECDHE_ECDSA cipher suites); RSA certificates work with ECDHE_RSA
+# ML-DSA (FIPS 204) is a post-quantum signature algorithm. Weak options (RSA 2048, ECC P-256) are not offered.
 $cbAlgorithm = New-Control ComboBox @{ Location = pt 100 22; Size = sz 120 23; DropDownStyle = 'DropDownList' }
-[void]$cbAlgorithm.Items.AddRange(@('RSA', 'ECC (ECDSA)'))
+[void]$cbAlgorithm.Items.AddRange(@('RSA', 'ECC (ECDSA)', 'ML-DSA (PQC)'))
 $lblKeyLength = New-Control Label @{ Text = 'Key length'; Location = pt 235 25; Size = sz 70 20 }
 $cbKeyLength = New-Control ComboBox @{ Location = pt 305 22; Size = sz 100 23; DropDownStyle = 'DropDownList' }
 $cbHash = New-Control ComboBox @{ Location = pt 100 54; Size = sz 120 23; DropDownStyle = 'DropDownList' }
@@ -291,21 +293,28 @@ $grpKey.Controls.AddRange(@(
 ))
 
 function Test-IsEcc { $cbAlgorithm.SelectedIndex -eq 1 }
+function Test-IsPqc { $cbAlgorithm.SelectedIndex -eq 2 }
 
-# RSA: key length in bits, ECC: named curve
+# RSA: key length in bits, ECC: named curve, ML-DSA: parameter set
 $cbAlgorithm.Add_SelectedIndexChanged({
     $cbKeyLength.Items.Clear()
     if (Test-IsEcc) {
         $lblKeyLength.Text = 'Curve'
-        [void]$cbKeyLength.Items.AddRange(@('P-256', 'P-384', 'P-521'))
+        [void]$cbKeyLength.Items.AddRange(@('P-384', 'P-521'))
+    } elseif (Test-IsPqc) {
+        $lblKeyLength.Text = 'Variant'
+        [void]$cbKeyLength.Items.AddRange(@('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'))
+        Set-Status 'ML-DSA needs Windows support and a CA that issues ML-DSA certificates. Most TLS clients do not accept ML-DSA server certificates yet.'
     } else {
         $lblKeyLength.Text = 'Key length'
-        [void]$cbKeyLength.Items.AddRange(@('2048', '3072', '4096'))
+        [void]$cbKeyLength.Items.AddRange(@('3072', '4096'))
     }
-    $cbKeyLength.SelectedIndex = 0
+    $cbKeyLength.SelectedIndex = if (Test-IsPqc) { 1 } else { 0 }
+    # ML-DSA has no separate hash algorithm in the request
+    $cbHash.Enabled = -not (Test-IsPqc)
 })
-# Match the hash strength to the curve (P-256/sha256, P-384/sha384, P-521/sha512)
-$cbKeyLength.Add_SelectedIndexChanged({ if (Test-IsEcc) { $cbHash.SelectedIndex = $cbKeyLength.SelectedIndex } })
+# Match the hash strength to the curve (P-384/sha384, P-521/sha512)
+$cbKeyLength.Add_SelectedIndexChanged({ if (Test-IsEcc) { $cbHash.SelectedIndex = $cbKeyLength.SelectedIndex + 1 } })
 $cbAlgorithm.SelectedIndex = 0
 
 # Actions and output
@@ -447,7 +456,14 @@ function New-InfContent {
         '[NewRequest]'
         "Subject = `"$($subject -join ',')`""
     )
-    if (Test-IsEcc) {
+    if (Test-IsPqc) {
+        # No KeyLength and no HashAlgorithm: certreq rejects a zero length and ML-DSA has a fixed hash
+        $lines += @(
+            "KeyAlgorithm = $($cbKeyLength.SelectedItem)"
+            'KeyUsage = 0x80 ; Digital Signature'
+            'ProviderName = "Microsoft Software Key Storage Provider"'
+        )
+    } elseif (Test-IsEcc) {
         $curve = $cbKeyLength.SelectedItem -replace '\D'
         $lines += @(
             "KeyAlgorithm = ECDSA_P$curve"
@@ -472,8 +488,8 @@ function New-InfContent {
         'UserProtected = FALSE'
         'UseExistingKeySet = FALSE'
         'RequestType = PKCS10'
-        "HashAlgorithm = $($cbHash.SelectedItem)"
     )
+    if (-not (Test-IsPqc)) { $lines += "HashAlgorithm = $($cbHash.SelectedItem)" }
 
     if ($chkServerAuth.Checked -or $chkClientAuth.Checked) {
         $lines += '', '[EnhancedKeyUsageExtension]'
