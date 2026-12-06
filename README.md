@@ -4,7 +4,7 @@ A Windows GUI tool to create a certificate signing request (CSR) with Subject Al
 
 The app uses a fixed light interface with Computacenter blue accents. Open **About** in the app to view its version and author.
 
-![SSL/TLS - CERT-Tool main window](screenshot.png)
+![SSL/TLS - CERT-Tool with an ML-DSA (PQC) key selected](screenshot.png)
 
 ## Features
 
