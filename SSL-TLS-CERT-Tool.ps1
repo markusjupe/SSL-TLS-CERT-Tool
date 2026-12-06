@@ -6,8 +6,10 @@
 .DESCRIPTION
     - Subject: CN, O, OU, L, S, C, E (empty fields are left out of the subject)
     - SAN list: DNS names and IPv4/IPv6 addresses (auto-detected, validated, comma/space separated input)
-    - Key options: RSA 3072/4096, ECC P-384/P-521, ML-DSA-44/65/87 (post-quantum), hash algorithm,
-      machine or user key store, exportable key, EKUs
+    - Key options: RSA 3072/4096, ECC P-384/P-521, hash algorithm, machine or user key store,
+      exportable key, EKUs
+    - Post-quantum (PQC) support: ML-DSA-44/65/87 (FIPS 204) keys. Requires a Windows build whose
+      CNG library supports ML-DSA. Most CAs and TLS clients do not accept ML-DSA certificates yet.
     - Generates the CSR with certreq.exe, copy to clipboard / save to file
     - Installs the signed certificate (certreq -accept) and exports it as PFX
 
