@@ -4,8 +4,6 @@ A Windows GUI tool to create a certificate signing request (CSR) with Subject Al
 
 **Post-quantum (PQC) support is included:** the tool can create CSRs with ML-DSA-44, ML-DSA-65 or ML-DSA-87 keys (FIPS 204), alongside RSA and ECC.
 
-The app uses a fixed light interface with Computacenter blue accents. Open **About** in the app to view its version and author.
-
 ![SSL/TLS - CERT-Tool with an ML-DSA (PQC) key selected](screenshot.png)
 
 ## Features
