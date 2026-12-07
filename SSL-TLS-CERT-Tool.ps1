@@ -8,22 +8,25 @@
     - SAN list: DNS names and IPv4/IPv6 addresses (auto-detected, validated, comma/space separated input)
     - Key options: RSA 3072/4096, ECC P-384/P-521, hash algorithm, machine or user key store,
       exportable key, EKUs
-    - Post-quantum (PQC) support: ML-DSA-44/65/87 (FIPS 204) keys, signature-only (Key Usage:
-      Digital Signature). Requires a Windows build whose CNG library supports ML-DSA. Most CAs and
-      TLS clients do not accept ML-DSA certificates yet.
+    - Post-quantum (PQC) support:
+      - ML-DSA-44/65/87 (FIPS 204) signing keys, signature-only (Key Usage: Digital Signature)
+      - ML-KEM-512/768/1024 (FIPS 203) key-encapsulation keys (Key Usage: Key Encipherment); the
+        CSR is unsigned, and no public CA issues ML-KEM certificates yet
+      Requires a Windows build whose CNG library supports these algorithms. Most CAs and TLS
+      clients do not accept PQC certificates yet.
     - Generates the CSR with certreq.exe, copy to clipboard / save to file
     - Installs the signed certificate (certreq -accept) and exports it as PFX
 
 .NOTES
     Name    : SSL/TLS - CERT-Tool
-    Version : 1.1
+    Version : 1.2
 #>
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
 $AppName    = 'SSL/TLS - CERT-Tool'
-$AppVersion = '1.1'
+$AppVersion = '1.2'
 $AppAuthor  = 'Markus Jupe'
 $AppTitle   = $AppName
 
@@ -275,7 +278,7 @@ $grpKey = New-Control GroupBox @{ Text = 'Key'; Location = pt 10 558; Size = sz 
 # ECC keys are used for ECDSA certificates (ECDHE_ECDSA cipher suites); RSA certificates work with ECDHE_RSA
 # ML-DSA (FIPS 204) is a post-quantum signature algorithm. Weak options (RSA 2048, ECC P-256) are not offered.
 $cbAlgorithm = New-Control ComboBox @{ Location = pt 100 22; Size = sz 120 23; DropDownStyle = 'DropDownList' }
-[void]$cbAlgorithm.Items.AddRange(@('RSA', 'ECC (ECDSA)', 'ML-DSA (PQC)'))
+[void]$cbAlgorithm.Items.AddRange(@('RSA', 'ECC (ECDSA)', 'ML-DSA (PQC)', 'ML-KEM (PQC)'))
 $lblKeyLength = New-Control Label @{ Text = 'Key length'; Location = pt 235 25; Size = sz 70 20 }
 $cbKeyLength = New-Control ComboBox @{ Location = pt 305 22; Size = sz 100 23; DropDownStyle = 'DropDownList' }
 $cbHash = New-Control ComboBox @{ Location = pt 100 54; Size = sz 120 23; DropDownStyle = 'DropDownList' }
@@ -296,24 +299,31 @@ $grpKey.Controls.AddRange(@(
 ))
 
 function Test-IsEcc { $cbAlgorithm.SelectedIndex -eq 1 }
-function Test-IsPqc { $cbAlgorithm.SelectedIndex -eq 2 }
+function Test-IsMlDsa { $cbAlgorithm.SelectedIndex -eq 2 }
+function Test-IsMlKem { $cbAlgorithm.SelectedIndex -eq 3 }
+# Both post-quantum types: fixed parameter set, no hash algorithm, no KeyLength in the INF
+function Test-IsPqc { (Test-IsMlDsa) -or (Test-IsMlKem) }
 
-# RSA: key length in bits, ECC: named curve, ML-DSA: parameter set
+# RSA: key length in bits, ECC: named curve, ML-DSA / ML-KEM: parameter set
 $cbAlgorithm.Add_SelectedIndexChanged({
     $cbKeyLength.Items.Clear()
     if (Test-IsEcc) {
         $lblKeyLength.Text = 'Curve'
         [void]$cbKeyLength.Items.AddRange(@('P-384', 'P-521'))
-    } elseif (Test-IsPqc) {
+    } elseif (Test-IsMlDsa) {
         $lblKeyLength.Text = 'Variant'
         [void]$cbKeyLength.Items.AddRange(@('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'))
         Set-Status 'ML-DSA is for signatures only (Digital Signature). It cannot encrypt or key-exchange. It needs Windows CNG support and a CA that issues ML-DSA certificates. Most TLS clients do not accept ML-DSA server certificates yet.'
+    } elseif (Test-IsMlKem) {
+        $lblKeyLength.Text = 'Variant'
+        [void]$cbKeyLength.Items.AddRange(@('ML-KEM-512', 'ML-KEM-768', 'ML-KEM-1024'))
+        Set-Status 'ML-KEM is for key exchange (Key Encipherment), not signing. The CSR is unsigned because a KEM cannot sign. No public CA or AD CS issues ML-KEM certificates yet, so most CAs will reject this request.'
     } else {
         $lblKeyLength.Text = 'Key length'
         [void]$cbKeyLength.Items.AddRange(@('3072', '4096'))
     }
     $cbKeyLength.SelectedIndex = if (Test-IsPqc) { 1 } else { 0 }
-    # ML-DSA has no separate hash algorithm in the request
+    # Post-quantum types have no separate hash algorithm in the request
     $cbHash.Enabled = -not (Test-IsPqc)
 })
 # Match the hash strength to the curve (P-384/sha384, P-521/sha512)
@@ -463,9 +473,11 @@ function New-InfContent {
         # ML-DSA is signature-only: Digital Signature only, never Key Encipherment or Key Agreement
         # (Microsoft AD CS templates reject those for ML-DSA). No KeyLength and no HashAlgorithm:
         # certreq rejects a zero length and ML-DSA has a fixed hash.
+        # ML-KEM is key encapsulation: Key Encipherment (0x20), no signature
+        $keyUsage = if (Test-IsMlKem) { 'KeyUsage = 0x20 ; Key Encipherment (KEM key)' } else { 'KeyUsage = 0x80 ; Digital Signature (signature-only algorithm)' }
         $lines += @(
             "KeyAlgorithm = $($cbKeyLength.SelectedItem)"
-            'KeyUsage = 0x80 ; Digital Signature (signature-only algorithm)'
+            $keyUsage
             'ProviderName = "Microsoft Software Key Storage Provider"'
         )
     } elseif (Test-IsEcc) {
