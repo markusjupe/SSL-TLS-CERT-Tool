@@ -8,8 +8,9 @@
     - SAN list: DNS names and IPv4/IPv6 addresses (auto-detected, validated, comma/space separated input)
     - Key options: RSA 3072/4096, ECC P-384/P-521, hash algorithm, machine or user key store,
       exportable key, EKUs
-    - Post-quantum (PQC) support: ML-DSA-44/65/87 (FIPS 204) keys. Requires a Windows build whose
-      CNG library supports ML-DSA. Most CAs and TLS clients do not accept ML-DSA certificates yet.
+    - Post-quantum (PQC) support: ML-DSA-44/65/87 (FIPS 204) keys, signature-only (Key Usage:
+      Digital Signature). Requires a Windows build whose CNG library supports ML-DSA. Most CAs and
+      TLS clients do not accept ML-DSA certificates yet.
     - Generates the CSR with certreq.exe, copy to clipboard / save to file
     - Installs the signed certificate (certreq -accept) and exports it as PFX
 
@@ -306,7 +307,7 @@ $cbAlgorithm.Add_SelectedIndexChanged({
     } elseif (Test-IsPqc) {
         $lblKeyLength.Text = 'Variant'
         [void]$cbKeyLength.Items.AddRange(@('ML-DSA-44', 'ML-DSA-65', 'ML-DSA-87'))
-        Set-Status 'ML-DSA needs Windows support and a CA that issues ML-DSA certificates. Most TLS clients do not accept ML-DSA server certificates yet.'
+        Set-Status 'ML-DSA is for signatures only (Digital Signature). It cannot encrypt or key-exchange. It needs Windows CNG support and a CA that issues ML-DSA certificates. Most TLS clients do not accept ML-DSA server certificates yet.'
     } else {
         $lblKeyLength.Text = 'Key length'
         [void]$cbKeyLength.Items.AddRange(@('3072', '4096'))
@@ -459,10 +460,12 @@ function New-InfContent {
         "Subject = `"$($subject -join ',')`""
     )
     if (Test-IsPqc) {
-        # No KeyLength and no HashAlgorithm: certreq rejects a zero length and ML-DSA has a fixed hash
+        # ML-DSA is signature-only: Digital Signature only, never Key Encipherment or Key Agreement
+        # (Microsoft AD CS templates reject those for ML-DSA). No KeyLength and no HashAlgorithm:
+        # certreq rejects a zero length and ML-DSA has a fixed hash.
         $lines += @(
             "KeyAlgorithm = $($cbKeyLength.SelectedItem)"
-            'KeyUsage = 0x80 ; Digital Signature'
+            'KeyUsage = 0x80 ; Digital Signature (signature-only algorithm)'
             'ProviderName = "Microsoft Software Key Storage Provider"'
         )
     } elseif (Test-IsEcc) {

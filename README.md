@@ -4,6 +4,8 @@ A Windows GUI tool to create a certificate signing request (CSR) with Subject Al
 
 **Post-quantum (PQC) support is included:** the tool can create CSRs with ML-DSA-44, ML-DSA-65 or ML-DSA-87 keys (FIPS 204), alongside RSA and ECC.
 
+ML-DSA is for **signatures only**. The request uses Key Usage *Digital Signature* and never Key Encipherment or Key Agreement, so an ML-DSA certificate cannot encrypt or do key exchange. Microsoft AD CS also requires a newly installed CA to issue ML-DSA certificates ([ML-DSA overview](https://learn.microsoft.com/windows-server/identity/ad-cs/ml-dsa-overview), [configure ML-DSA certificate templates](https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/configure-ml-dsa-certificate-templates)).
+
 ![SSL/TLS - CERT-Tool with an ML-DSA (PQC) key selected](screenshot.png)
 
 ## Features
