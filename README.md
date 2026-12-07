@@ -1,4 +1,4 @@
-# SSL/TLS - CERT-Tool
+# TLS-CERT-Tool
 
 A Windows GUI tool to create a certificate signing request (CSR) with Subject Alternative Names (SAN), install the signed certificate, and export it as a PFX file. It runs as a PowerShell script or as a compiled EXE.
 
@@ -7,7 +7,7 @@ A Windows GUI tool to create a certificate signing request (CSR) with Subject Al
 - **ML-DSA-44, ML-DSA-65, ML-DSA-87** (FIPS 204) for **signatures only**. The request uses Key Usage *Digital Signature* and never Key Encipherment or Key Agreement. Microsoft AD CS also requires a newly installed CA to issue ML-DSA certificates ([ML-DSA overview](https://learn.microsoft.com/windows-server/identity/ad-cs/ml-dsa-overview), [configure ML-DSA certificate templates](https://learn.microsoft.com/en-us/windows-server/identity/ad-cs/configure-ml-dsa-certificate-templates)).
 - **ML-KEM-512, ML-KEM-768, ML-KEM-1024** (FIPS 203) for **key exchange**. The request uses Key Usage *Key Encipherment*. A KEM cannot sign, so the CSR is unsigned, and no public CA or AD CS issues ML-KEM certificates yet. ML-KEM is mainly used in TLS hybrid key exchange, not in certificates.
 
-![SSL/TLS - CERT-Tool with an ML-DSA (PQC) key selected](screenshot.png)
+![TLS-CERT-Tool with an ML-DSA (PQC) key selected](screenshot.png)
 
 ## Features
 
@@ -40,10 +40,10 @@ A Windows GUI tool to create a certificate signing request (CSR) with Subject Al
 Run the script directly:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File .\SSL-TLS-CERT-Tool.ps1
+powershell -ExecutionPolicy Bypass -File .\TLS-CERT-Tool.ps1
 ```
 
-For the compiled app, download the latest EXE from the [GitHub Releases](https://github.com/markusjupe/SSL-TLS-CERT-Tool/releases/latest) page.
+For the compiled app, download the latest EXE from the [GitHub Releases](https://github.com/markusjupe/TLS-CERT-Tool/releases/latest) page.
 
 ## Building the EXE
 

@@ -18,15 +18,15 @@
     - Installs the signed certificate (certreq -accept) and exports it as PFX
 
 .NOTES
-    Name    : SSL/TLS - CERT-Tool
-    Version : 1.2
+    Name    : TLS-CERT-Tool
+    Version : 1.3
 #>
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 [System.Windows.Forms.Application]::EnableVisualStyles()
 
-$AppName    = 'SSL/TLS - CERT-Tool'
-$AppVersion = '1.2'
+$AppName    = 'TLS-CERT-Tool'
+$AppVersion = '1.3'
 $AppAuthor  = 'Markus Jupe'
 $AppTitle   = $AppName
 

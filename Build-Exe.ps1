@@ -1,11 +1,11 @@
 <#
 .SYNOPSIS
-    Compiles SSL-TLS-CERT-Tool.ps1 to SSL-TLS-CERT-Tool.exe with PS2EXE.
+    Compiles TLS-CERT-Tool.ps1 to TLS-CERT-Tool.exe with PS2EXE.
     The version is read from $AppVersion in the script.
 #>
 
-$source = Join-Path $PSScriptRoot 'SSL-TLS-CERT-Tool.ps1'
-$target = Join-Path $PSScriptRoot 'SSL-TLS-CERT-Tool.exe'
+$source = Join-Path $PSScriptRoot 'TLS-CERT-Tool.ps1'
+$target = Join-Path $PSScriptRoot 'TLS-CERT-Tool.exe'
 
 # Pinned to the reviewed version so the build does not pick up an unknown gallery release
 $ps2exeVersion = '1.0.18'
@@ -26,10 +26,10 @@ $params = @{
     noConsole   = $true
     STA         = $true
     DPIAware    = $true
-    title       = 'SSL/TLS - CERT-Tool'
-    description = 'SSL/TLS - CERT-Tool'
+    title       = 'TLS-CERT-Tool'
+    description = 'TLS-CERT-Tool'
     company     = $author
-    product     = 'SSL/TLS - CERT-Tool'
+    product     = 'TLS-CERT-Tool'
     version     = $version
     iconFile    = Join-Path $PSScriptRoot 'logo.ico'
 }
